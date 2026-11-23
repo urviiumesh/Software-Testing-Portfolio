@@ -2,11 +2,11 @@
 
 ## Defect log
 
-No defects have been recorded yet. This does not mean the application is defect-free; it means no executed test has been documented here. Update this log after running the cases in `02_Test_Case_Design/`.
+No application defects were observed in the final execution of the 20 documented cases and Selenium smoke test. This records the tested outcomes; it does not claim the demo is defect-free beyond that scope.
 
 | ID | Summary | Severity | Status | Case | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| — | No recorded defects | — | — | — | — |
+| — | No defects observed in the final documented run. | — | — | TC-01–TC-20 and Selenium smoke test | See `03_Test_Execution/README.md` and `07_Screenshots/`. |
 
 ## Defect report template
 
