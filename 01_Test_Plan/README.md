@@ -61,7 +61,7 @@ Verify the simulated online voting and election management application against i
 - Browser: current Chrome/Chromium (record the exact version during execution).
 - OS: record the test machine OS/version during execution.
 - Execution mode: open `index.html` or serve the repository with `python -m http.server 8000`.
-- Test data: synthetic demo IDs only; never enter personal or real voter data. Reset before independent test runs.
+- Test data: `DEMO-001` and `DEMO-002` are pre-voted starter fixtures; `DEMO-003` through `DEMO-006` are eligible; `DEMO-007` is outside the fixture. The reset restores two starter votes and opens the election. Never enter personal or real voter data.
 
 ## 7. Entry and exit criteria
 
@@ -71,4 +71,4 @@ Verify the simulated online voting and election management application against i
 
 ## 8. Risks and assumptions
 
-The application is a browser-only prototype. Local storage can be edited or cleared, demo controls can be abused, and browser behavior varies. Results from this plan do not establish suitability for real elections. The exact available demo IDs and baseline tally are defined in the app and should be copied into the execution record before testing.
+The application is a browser-only prototype. Local storage can be edited or cleared, demo controls can be abused, and browser behavior varies. Results from this plan do not establish suitability for real elections. After reset, the expected baseline is two votes: one for each candidate.

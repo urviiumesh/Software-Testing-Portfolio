@@ -18,6 +18,8 @@ This repository documents software testing work for a small, fictional campus el
 
 The interface runs in a browser and stores sample state locally. It is intended for learning and demonstration only; it does not authenticate voters, protect ballot secrecy, or provide the integrity and availability guarantees required for a real election.
 
+The starter fixture contains two recorded ballots (`DEMO-001` and `DEMO-002`) and four eligible test IDs (`DEMO-003` through `DEMO-006`). Reset restores that baseline. `DEMO-007` is an invalid test ID.
+
 ## Objectives
 
 - Identify the application’s modules, features, and testable requirements.
@@ -44,7 +46,7 @@ The demo covers election status, demo voter ID validation, ballot selection and 
 - [`04_Defect_Reports/`](04_Defect_Reports/README.md) — defect log and report template.
 - [`05_Test_Automation/`](05_Test_Automation/README.md) — Selenium smoke test and run instructions.
 - [`06_Test_Reports/`](06_Test_Reports/README.md) — test execution summary.
-- [`07_Screenshots/`](07_Screenshots/README.md) — screenshots to capture for the faculty demonstration.
+- [`07_Screenshots/`](07_Screenshots/README.md) — captured desktop, tablet, mobile, validation, result, and automation evidence.
 - [`Conclusion.md`](Conclusion.md) — conclusion and known limitations.
 
 ## Run the demo

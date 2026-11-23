@@ -22,7 +22,7 @@ python -m http.server 8000
 python 05_Test_Automation/selenium_smoke_test.py
 ```
 
-The script should reset the demo fixture, select an unused synthetic voter ID, submit one candidate choice, and assert that a confirmation and updated result appear. The script prints the outcome and exits with a nonzero code on failure. It must not use real election or personal data.
+The script resets the demo fixture, submits one candidate choice using `DEMO-003`, asserts the confirmation and updated result, then verifies that a repeat attempt is rejected. It prints the outcome, saves `07_Screenshots/06-selenium-results.png`, and exits with a nonzero code on failure. It must not use real election or personal data.
 
 ## Limitations
 

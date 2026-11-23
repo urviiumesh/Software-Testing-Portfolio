@@ -12,9 +12,9 @@ The cases below cover the application modules described in `01_Test_Plan/README.
 | TC-04 | Equivalence partition: invalid/unregistered ID | Election open; use a synthetic ID not in the displayed fixture; candidate selected | Rejected with a clear message; no tally changes. |
 | TC-05 | Equivalence partition: duplicate ID | Complete TC-01 then submit again with the same ID | Second submission is blocked; results remain unchanged. |
 | TC-06 | Equivalence partition: missing selection | Election open; unused valid ID; select no candidate | Submission is rejected; no vote is recorded. |
-| TC-07 | Boundary: zero-to-one tally | Reset to zero votes then submit exactly one valid vote | Participation and selected candidate count transition from 0 to 1, without incrementing other candidates. |
-| TC-08 | Boundary: minimum/maximum fixture | Submit using first then last available eligible demo IDs, once each | Both documented boundary IDs are accepted; participation increments once per ID. |
-| TC-09 | Boundary: outside fixture | Submit with a value just outside the documented fixture (for example, next ID after the last eligible ID) | Rejected; tally does not change. |
+| TC-07 | Boundary: baseline-to-one additional vote | Reset to the two-vote starter tally, then submit one valid vote | Participation changes from 2 to 3; only the selected candidate's count increases by one. |
+| TC-08 | Boundary: first/last eligible fixture IDs | Separately reset and submit with `DEMO-003` and `DEMO-006` | Both eligible boundary IDs are accepted once; participation increases by one in each run. |
+| TC-09 | Boundary: outside fixture | Submit with `DEMO-007`, just outside the eligible range | Rejected; tally does not change. |
 
 ## Decision table
 
@@ -49,5 +49,5 @@ The cases below cover the application modules described in `01_Test_Plan/README.
 | Case | Check | Expected result |
 | --- | --- | --- |
 | TC-18 | Keyboard-only navigation | Every key action is reachable in a logical order; focus is visible; labels are announced/readable. |
-| TC-19 | Narrow viewport (e.g. 375 px) | Navigation, ballot, feedback, and results remain readable and usable without overlapping controls. |
+| TC-19 | Responsive layouts (768 px tablet and 375 px phone) | Navigation, ballot, feedback, and results remain readable and usable without horizontal overflow or overlapping controls. |
 | TC-20 | Demo notice | The simulation limitation is visible and understandable from the app. |

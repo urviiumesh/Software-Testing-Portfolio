@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f4ed">
+  <title>Election Management Demo</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172923;
+      --muted: #65756e;
+      --line: #dce4dc;
+      --paper: #f3f4ed;
+      --white: #fffefa;
+      --green: #176854;
+      --green-dark: #104f40;
+      --mint: #e4f2e9;
+      --lime: #d4eb87;
+      --amber: #f1c76c;
+      --red: #a33b35;
+      --shadow: 0 16px 42px rgba(24, 47, 38, .075);
+      --radius: 18px;
+      font-family: "Segoe UI", "Aptos", system-ui, -apple-system, sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      min-height: 100vh;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, a:focus-visible {
+      outline: 3px solid #91bc70;
+      outline-offset: 3px;
+    }
+    .topbar {
+      height: 74px;
+      padding: 0 clamp(20px, 5vw, 72px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 254, 250, .86);
+      border-bottom: 1px solid var(--line);
+    }
+    .system-mark { display: flex; align-items: center; gap: 12px; }
+    .system-name { font-size: 13px; font-weight: 750; letter-spacing: .065em; text-transform: uppercase; }
+    .system-sub { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .demo-pill, .status-pill {
+      border-radius: 99px; display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 11px; font-size: 11px; font-weight: 750; letter-spacing: .045em; text-transform: uppercase;
+    }
+    .demo-pill { color: #714b11; background: #fbf0d1; border: 1px solid #ead598; }
+    .demo-pill::before { content: ""; height: 7px; width: 7px; border-radius: 50%; background: #ca8c20; }
+    .layout {
+      max-width: 1440px; margin: 0 auto; padding: 34px clamp(18px, 4vw, 58px) 60px;
+      display: grid; grid-template-columns: 228px minmax(0, 1fr); gap: clamp(25px, 4.2vw, 60px);
+    }
+    .sidebar { position: sticky; top: 24px; align-self: start; }
+    .nav-label, .eyebrow {
+      color: #76857d; font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase;
+    }
+    .nav-label { margin: 7px 0 13px 12px; }
+    .nav-list { display: grid; gap: 5px; }
+    .nav-button {
+      width: 100%; border: 0; background: transparent; color: #586860;
+      text-align: left; border-radius: 10px; padding: 12px 13px; display: flex; gap: 12px; align-items: center;
+      font-size: 13px; font-weight: 620; transition: background .18s ease, color .18s ease, transform .18s ease;
+    }
+    .nav-button:hover { background: rgba(255, 255, 255, .7); color: var(--ink); transform: translateX(2px); }
+    .nav-button[aria-current="page"] { color: var(--green-dark); background: #e2eee5; font-weight: 760; }
+    .nav-icon { width: 19px; text-align: center; font-size: 15px; }
+    .sidebar-election {
+      margin-top: 28px; padding: 17px 16px 16px; background: rgba(255, 254, 250, .68);
+      border: 1px solid var(--line); border-radius: 14px;
+    }
+    .side-caption { color: #738178; font-size: 11px; font-weight: 760; letter-spacing: .12em; text-transform: uppercase; }
+    .side-title { margin: 9px 0 13px; font-weight: 720; font-size: 13px; line-height: 1.4; }
+    .state-dot { width: 7px; height: 7px; display: inline-block; border-radius: 50%; background: #448458; margin-right: 5px; }
+    .state-dot.closed { background: var(--amber); }
+    .side-state { color: var(--muted); font-size: 11px; }
+    .sidebar-note { margin: 18px 3px 0; color: #849087; font-size: 11px; line-height: 1.6; }
+    main { min-width: 0; }
+    .page { display: none; animation: enter .22s ease-out; }
+    .page.active { display: block; }
+    @keyframes enter { from { opacity: .3; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+    .page-heading { display: flex; justify-content: space-between; align-items: end; gap: 22px; margin: 4px 0 25px; }
+    h1 { margin: 7px 0 7px; font-size: clamp(27px, 3vw, 39px); line-height: 1.1; letter-spacing: -.045em; font-weight: 720; }
+    .subheading { margin: 0; max-width: 670px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .status-pill { color: #296344; background: var(--mint); border: 1px solid #c8dfce; white-space: nowrap; }
+    .status-pill.closed { color: #775214; background: #faf0d7; border-color: #e6d19b; }
+    .status-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #49865a; }
+    .status-pill.closed::before { background: #bc8524; }
+    .overview-hero {
+      position: relative; overflow: hidden; color: #f8fff9; background: #164d41;
+      min-height: 222px; border-radius: var(--radius); padding: 27px 31px;
+      display: flex; align-items: center; justify-content: space-between; gap: 28px; box-shadow: var(--shadow);
+    }
+    .overview-hero::after {
+      content: ""; position: absolute; width: 340px; height: 340px; right: 12%; top: -215px;
+      border: 1px solid rgba(226, 248, 221, .2); border-radius: 50%; box-shadow: 0 0 0 26px rgba(226,248,221,.035), 0 0 0 58px rgba(226,248,221,.035), 0 0 0 91px rgba(226,248,221,.03);
+      pointer-events: none;
+    }
+    .hero-copy, .hero-action { position: relative; z-index: 1; }
+    .hero-copy .eyebrow { color: #b9d4c5; }
+    .hero-copy h2 { margin: 10px 0 8px; max-width: 580px; font-size: clamp(23px, 2.8vw, 32px); line-height: 1.15; letter-spacing: -.04em; }
+    .hero-copy p { margin: 0; color: #c8ddd2; font-size: 12px; }
+    .hero-action { min-width: 175px; text-align: right; }
+    .button {
+      border: 1px solid transparent; border-radius: 9px; min-height: 42px; padding: 0 15px;
+      display: inline-flex; justify-content: center; align-items: center; gap: 8px;
+      font-weight: 720; font-size: 12px; text-decoration: none; transition: background .18s ease, transform .18s ease, box-shadow .18s ease;
+    }
+    .button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(19, 50, 37, .13); }
+    .button:disabled { cursor: not-allowed; opacity: .48; box-shadow: none; transform: none; }
+    .button-primary { background: var(--lime); color: #203922; }
+    .button-primary:hover:not(:disabled) { background: #e0f59a; }
+    .button-forest { background: var(--green); color: white; }
+    .button-forest:hover:not(:disabled) { background: var(--green-dark); }
+    .button-quiet { background: var(--white); color: var(--ink); border-color: var(--line); }
+    .button-quiet:hover:not(:disabled) { background: #f3f7f0; }
+    .button-danger { background: #fff8f6; color: var(--red); border-color: #e8c9c4; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; margin: 17px 0 22px; }
+    .metric { padding: 16px 18px; min-height: 95px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255,254,250,.75); }
+    .metric-label { color: var(--muted); font-size: 11px; font-weight: 630; }
+    .metric-value { display: flex; gap: 8px; align-items: baseline; margin-top: 9px; font-size: 25px; font-weight: 760; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+    .metric-meta { color: #819087; font-size: 10px; font-weight: 500; letter-spacing: 0; }
+    .overview-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(260px, .85fr); gap: 16px; align-items: stretch; }
+    .panel { padding: 21px 22px; border: 1px solid var(--line); border-radius: 15px; background: var(--white); }
+    .panel-title-row { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 16px; }
+    .panel h3 { margin: 0; font-size: 14px; letter-spacing: -.015em; }
+    .text-link { background: none; border: 0; padding: 5px 0; color: var(--green); font-size: 11px; font-weight: 720; }
+    .text-link:hover { text-decoration: underline; }
+    .candidate-preview { display: flex; align-items: center; gap: 13px; padding: 11px 0; border-top: 1px solid #edf0ea; }
+    .monogram { width: 37px; height: 37px; flex: 0 0 auto; border-radius: 12px; display: grid; place-items: center; font-size: 12px; font-weight: 780; color: #185242; background: #dcece0; }
+    .monogram.alt { color: #4f4d23; background: #f0eccf; }
+    .candidate-preview strong { font-size: 12px; display: block; }
+    .candidate-preview span { color: var(--muted); font-size: 11px; display: block; margin-top: 3px; }
+    .timeline { padding: 2px 0 0; }
+    .timeline-item { display: flex; gap: 12px; position: relative; min-height: 52px; }
+    .timeline-item:not(:last-child)::before { content: ""; position: absolute; width: 1px; top: 15px; bottom: -1px; left: 5px; background: #d9e3da; }
+    .timeline-marker { width: 11px; height: 11px; margin-top: 3px; flex: 0 0 auto; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px #e5f1e8; }
+    .timeline-item.pending .timeline-marker { background: white; border: 1px solid #bdc9bf; box-shadow: none; }
+    .timeline-item strong { display: block; font-size: 11px; }
+    .timeline-item span { color: var(--muted); display: block; margin-top: 3px; font-size: 11px; }
+    .demo-panel { margin-top: 16px; padding: 18px 21px; border: 1px solid #d9e1d4; border-radius: 14px; background: #ebf0e6; }
+    .demo-panel-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+    .demo-panel h3 { margin: 0; font-size: 12px; }
+    .demo-panel p { margin: 5px 0 0; font-size: 11px; color: #617067; line-height: 1.5; }
+    .demo-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: end; }
+    .demo-actions .button { min-height: 35px; font-size: 11px; padding: 0 11px; }
+    .fixture-details { margin-top: 14px; border-top: 1px solid #d7e0d4; padding-top: 12px; color: #56675e; font-size: 11px; line-height: 1.65; }
+    .fixture-details strong { color: #334a3f; }
+    .ballot-layout { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 17px; align-items: start; }
+    .ballot-form { background: var(--white); border: 1px solid var(--line); border-radius: 16px; padding: clamp(19px, 3vw, 28px); }
+    .form-label { display: block; margin: 0 0 7px; font-size: 11px; font-weight: 760; }
+    .form-help { display: block; color: var(--muted); font-size: 11px; line-height: 1.5; margin: -1px 0 9px; }
+    .text-input { width: 100%; height: 43px; border-radius: 8px; border: 1px solid #cbd6cc; background: #fff; padding: 0 12px; color: var(--ink); font-size: 12px; }
+    .text-input::placeholder { color: #9aa69f; }
+    .form-error { color: var(--red); font-size: 11px; font-weight: 650; margin: 9px 0 0; min-height: 16px; }
+    .candidate-legend { display: block; font-size: 11px; font-weight: 760; margin: 23px 0 10px; }
+    .candidate-options { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    .candidate-option {
+      position: relative; min-width: 0; text-align: left; padding: 15px; min-height: 152px;
+      background: #fff; border: 1px solid #d8e1d9; border-radius: 12px; color: var(--ink);
+      transition: border .18s ease, background .18s ease, box-shadow .18s ease;
+    }
+    .candidate-option:hover:not(:disabled) { border-color: #8bad94; background: #fbfdf9; }
+    .candidate-option[aria-pressed="true"] { border: 2px solid var(--green); padding: 14px; background: #f2f8f1; box-shadow: inset 0 0 0 2px rgba(23,104,84,.04); }
+    .candidate-option:disabled { cursor: not-allowed; opacity: .55; }
+    .option-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; }
+    .option-check { width: 17px; height: 17px; border: 1px solid #b7c7ba; border-radius: 50%; display: grid; place-items: center; color: transparent; font-size: 11px; }
+    .candidate-option[aria-pressed="true"] .option-check { color: white; background: var(--green); border-color: var(--green); }
+    .candidate-option strong { display: block; font-size: 13px; }
+    .candidate-option small { color: var(--muted); display: block; margin-top: 4px; font-size: 11px; }
+    .candidate-option .stance { margin-top: 10px; color: #53635b; font-size: 11px; line-height: 1.5; }
+    .ballot-footer { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-top: 21px; padding-top: 16px; border-top: 1px solid #edf0ea; }
+    .privacy-note { color: var(--muted); font-size: 10px; max-width: 255px; line-height: 1.5; }
+    .steps-panel { padding: 21px 18px; background: #e8efe7; border-radius: 15px; border: 1px solid #d6e2d7; }
+    .steps-panel h3 { font-size: 12px; margin: 0 0 18px; }
+    .step { display: flex; gap: 10px; margin: 0 0 15px; color: #728178; }
+    .step-number { width: 22px; height: 22px; flex: 0 0 auto; border: 1px solid #bdcbbf; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 760; }
+    .step.active { color: #285942; }
+    .step.active .step-number { background: var(--green); color: white; border-color: var(--green); }
+    .step.done .step-number { color: #24533c; background: var(--lime); border-color: var(--lime); }
+    .step strong { display: block; font-size: 11px; }
+    .step small { display: block; margin-top: 3px; font-size: 10px; }
+    .receipt { margin-top: 17px; padding: 15px; border-radius: 11px; background: #fffefa; border: 1px solid #d8e3d9; }
+    .receipt-label { color: #6e8075; font-size: 10px; font-weight: 790; text-transform: uppercase; letter-spacing: .11em; }
+    .receipt-code { margin: 7px 0 4px; color: var(--green-dark); font-size: 14px; font-weight: 800; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
+    .receipt-copy { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .result-summary { padding: 22px 24px; display: flex; justify-content: space-between; gap: 20px; align-items: center; background: #164d41; border-radius: 15px; color: white; }
+    .result-summary .eyebrow { color: #b9d4c5; }
+    .result-summary h2 { margin: 7px 0 0; font-size: 20px; letter-spacing: -.03em; }
+    .result-count { text-align: right; }
+    .result-count strong { display: block; font-size: 32px; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+    .result-count span { color: #c8ddd2; font-size: 11px; }
+    .results-panel { margin-top: 16px; padding: 23px; }
+    .results-row { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(150px, 2fr) 75px; gap: 18px; align-items: center; margin: 23px 0; }
+    .results-candidate { display: flex; align-items: center; gap: 10px; }
+    .results-candidate strong { display: block; font-size: 11px; }
+    .results-candidate small { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .bar-track { height: 12px; overflow: hidden; border-radius: 7px; background: #e9eee8; }
+    .bar-fill { height: 100%; width: 0; background: var(--green); border-radius: inherit; transition: width .5s ease; }
+    .bar-fill.alt { background: #b7bd72; }
+    .vote-total { text-align: right; font-size: 12px; font-weight: 760; font-variant-numeric: tabular-nums; }
+    .vote-total small { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; font-weight: 500; }
+    .results-note { padding: 12px 14px; border-radius: 9px; background: #f4f6ef; color: #67766d; font-size: 11px; line-height: 1.6; }
+    .activity-panel { margin-top: 16px; }
+    .activity-empty { padding: 19px 14px; text-align: center; color: var(--muted); font-size: 11px; border: 1px dashed #d6dfd6; border-radius: 10px; }
+    .activity-list { list-style: none; padding: 0; margin: 0; }
+    .activity-item { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 0; border-top: 1px solid #edf0ea; font-size: 11px; }
+    .activity-item span { color: var(--muted); font-size: 11px; }
+    .warning {
+      display: flex; gap: 10px; align-items: start; margin-top: 18px; padding: 12px 14px;
+      border-left: 3px solid #d19a38; border-radius: 0 8px 8px 0; background: #fbf3df; color: #6d552b; font-size: 11px; line-height: 1.55;
+    }
+    .warning strong { color: #594118; }
+    .toast { position: fixed; right: 20px; bottom: 20px; z-index: 10; max-width: min(420px, calc(100vw - 40px)); padding: 13px 16px; color: white; background: #173e32; border-radius: 10px; box-shadow: 0 10px 32px #163a2d33; font-size: 12px; opacity: 0; transform: translateY(10px); pointer-events: none; transition: .2s ease; }
+    .toast.show { opacity: 1; transform: none; }
+    dialog { width: min(430px, calc(100% - 30px)); padding: 0; color: var(--ink); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 24px 90px #102e2466; }
+    dialog::backdrop { background: rgba(19, 38, 31, .48); backdrop-filter: blur(2px); }
+    .dialog-body { padding: 23px; }
+    .dialog-body h2 { margin: 0 0 9px; font-size: 20px; letter-spacing: -.03em; }
+    .dialog-body p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .review-choice { margin: 18px 0; padding: 14px; border-radius: 10px; background: #edf3eb; font-size: 12px; font-weight: 730; }
+    .dialog-actions { display: flex; justify-content: end; gap: 9px; margin-top: 21px; }
+    footer { max-width: 1440px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 58px) 26px; color: #87938a; font-size: 11px; }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; gap: 21px; padding-top: 20px; }
+      .sidebar { position: static; display: flex; align-items: center; justify-content: space-between; gap: 15px; }
+      .nav-label, .sidebar-election, .sidebar-note { display: none; }
+      .nav-list { display: flex; gap: 3px; }
+      .nav-button { width: auto; padding: 10px 12px; }
+      .nav-button:hover { transform: none; }
+      .ballot-layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 650px) {
+      .topbar { height: 63px; padding: 0 17px; }
+      .system-name { font-size: 11px; }
+      .system-sub { font-size: 11px; }
+      .demo-pill { font-size: 10px; padding: 7px 9px; }
+      .layout { padding: 13px 15px 42px; gap: 15px; }
+      .sidebar { overflow-x: auto; }
+      .nav-list { width: 100%; justify-content: space-between; }
+      .nav-button { padding: 9px 9px; font-size: 11px; gap: 6px; }
+      .nav-icon { font-size: 13px; width: 15px; }
+      .page-heading { align-items: start; flex-direction: column; margin: 4px 0 17px; gap: 11px; }
+      h1 { font-size: 29px; }
+      .subheading { font-size: 12px; }
+      .overview-hero { padding: 21px; flex-direction: column; align-items: start; min-height: 0; gap: 19px; }
+      .hero-copy h2 { font-size: 24px; }
+      .hero-action { text-align: left; }
+      .metrics { gap: 7px; margin: 11px 0 14px; }
+      .metric { min-height: 80px; padding: 12px 10px; }
+      .metric-label { font-size: 10px; }
+      .metric-value { font-size: 21px; }
+      .metric-meta { display: none; }
+      .overview-grid, .ballot-layout { grid-template-columns: 1fr; }
+      .overview-grid { gap: 11px; }
+      .demo-panel-head { align-items: start; flex-direction: column; }
+      .demo-actions { justify-content: start; }
+      .steps-panel { order: -1; }
+      .steps-panel h3 { margin-bottom: 12px; }
+      .steps-panel .step { display: inline-flex; vertical-align: top; width: 32%; margin: 0; gap: 6px; }
+      .steps-panel .step small { display: none; }
+      .step-number { width: 19px; height: 19px; font-size: 9px; }
+      .candidate-options { grid-template-columns: 1fr; }
+      .candidate-option { min-height: 126px; }
+      .ballot-footer { align-items: stretch; flex-direction: column; }
+      .ballot-footer .button { width: 100%; }
+      .result-summary { align-items: start; padding: 18px; }
+      .result-summary h2 { font-size: 17px; }
+      .result-count strong { font-size: 27px; }
+      .results-panel { padding: 17px 14px; }
+      .results-row { grid-template-columns: 1fr 64px; gap: 10px; margin: 17px 0; }
+      .results-candidate { grid-column: 1 / -1; }
+      .bar-track { grid-column: 1; grid-row: 2; }
+      .vote-total { grid-column: 2; grid-row: 2; }
+      footer { padding: 0 15px 22px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="system-mark">
+      <div><div class="system-name">Election management</div><div class="system-sub">Software testing · local demo</div></div>
+    </div>
+    <div class="demo-pill">Demo environment</div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" aria-label="Application navigation">
+      <div>
+        <div class="nav-label">Workspace</div>
+        <nav class="nav-list" id="app-nav" aria-label="Main navigation">
+          <button type="button" class="nav-button" data-view="overview" data-testid="nav-overview" aria-current="page"><span class="nav-icon" aria-hidden="true">O</span>Overview</button>
+          <button type="button" class="nav-button" data-view="ballot" data-testid="nav-ballot"><span class="nav-icon" aria-hidden="true">B</span>Cast a vote</button>
+          <button type="button" class="nav-button" data-view="results" data-testid="nav-results"><span class="nav-icon" aria-hidden="true">R</span>Results</button>
+        </nav>
+        <div class="sidebar-election">
+          <div class="side-caption">Current election</div>
+          <div class="side-title">Student council<br>Spring term</div>
+          <div class="side-state" id="sidebar-state"><i class="state-dot"></i>Voting is open</div>
+        </div>
+      </div>
+      <p class="sidebar-note">A local-only simulation for learning and testing. No connection to a real election.</p>
+    </aside>
+
+    <main id="main-content">
+      <section class="page active" id="page-overview" aria-labelledby="overview-heading">
+        <div class="page-heading">
+          <div><div class="eyebrow">Election workspace · 01</div><h1 id="overview-heading">Election overview</h1><p class="subheading">A clear view of the current ballot, participation, and election status.</p></div>
+          <div class="status-pill" id="overview-status">Voting open</div>
+        </div>
+        <div class="overview-hero">
+          <div class="hero-copy"><div class="eyebrow">Spring term · Student council</div><h2>Your voice shapes the next term.</h2><p>Review the candidates and submit one demo ballot using a test voter ID.</p></div>
+          <div class="hero-action"><button type="button" class="button button-primary" data-testid="hero-start-vote" data-view="ballot">Open the ballot <span aria-hidden="true">→</span></button></div>
+        </div>
+        <div class="metrics" aria-label="Election statistics">
+          <div class="metric"><div class="metric-label">Ballots recorded</div><div class="metric-value" id="metric-ballots">2 <span class="metric-meta">demo votes</span></div></div>
+          <div class="metric"><div class="metric-label">Eligible demo voters</div><div class="metric-value" id="metric-eligible">6</div></div>
+          <div class="metric"><div class="metric-label">Participation</div><div class="metric-value" id="metric-participation">33% <span class="metric-meta">of fixtures</span></div></div>
+        </div>
+        <div class="overview-grid">
+          <section class="panel" aria-labelledby="candidates-overview-title">
+            <div class="panel-title-row"><h3 id="candidates-overview-title">Candidates on this ballot</h3><button type="button" class="text-link" data-view="ballot">View ballot →</button></div>
+            <div class="candidate-preview"><div class="monogram">MC</div><div><strong>Maya Chen</strong><span>Community &amp; student wellbeing</span></div></div>
+            <div class="candidate-preview"><div class="monogram alt">JP</div><div><strong>Jordan Patel</strong><span>Accessible spaces &amp; campus life</span></div></div>
+          </section>
+          <section class="panel" aria-labelledby="timeline-title">
+            <div class="panel-title-row"><h3 id="timeline-title">Election timeline</h3></div>
+            <div class="timeline">
+              <div class="timeline-item"><div class="timeline-marker"></div><div><strong>Ballot published</strong><span>Spring term · 09:00</span></div></div>
+              <div class="timeline-item" id="timeline-open"><div class="timeline-marker"></div><div><strong>Voting window</strong><span id="timeline-window">Open for demo voting</span></div></div>
+              <div class="timeline-item pending"><div class="timeline-marker"></div><div><strong>Results available</strong><span>Live tally · demo data</span></div></div>
+            </div>
+          </section>
+        </div>
+        <section class="demo-panel" aria-labelledby="demo-controls-heading">
+          <div class="demo-panel-head">
+            <div><h3 id="demo-controls-heading">Demo controls</h3><p>Change the election state or restore the starter fixtures while exploring test scenarios.</p></div>
+            <div class="demo-actions">
+              <button type="button" class="button button-quiet" id="election-toggle" data-testid="election-toggle" aria-pressed="true">Close election</button>
+              <button type="button" class="button button-quiet" id="reset-demo" data-testid="reset-demo">Reset demo data</button>
+            </div>
+          </div>
+          <div class="fixture-details"><strong>Test voter fixtures:</strong> DEMO-001 (already voted), DEMO-002 (already voted), DEMO-003, DEMO-004, DEMO-005, DEMO-006 (eligible). These are fictional IDs for this browser demo.</div>
+        </section>
+        <div class="warning"><span aria-hidden="true">i</span><div><strong>Demonstration only.</strong> This page stores simulated ballots in this browser's local storage. It does not authenticate voters or provide the privacy, integrity, auditability, or protections required for an actual election.</div></div>
+      </section>
+
+      <section class="page" id="page-ballot" aria-labelledby="ballot-heading">
+        <div class="page-heading"><div><div class="eyebrow">Voter module · 02</div><h1 id="ballot-heading">Cast a vote</h1><p class="subheading">Use a listed demo voter ID, choose one candidate, and review your selection before it is recorded.</p></div><div class="status-pill" id="ballot-status">Voting open</div></div>
+        <div class="ballot-layout">
+          <form class="ballot-form" id="ballot-form" novalidate>
+            <label class="form-label" for="voter-id">Demo voter ID</label>
+            <span class="form-help" id="voter-help">Use one of the fictional IDs shown on the overview. IDs are case-insensitive.</span>
+            <input class="text-input" id="voter-id" data-testid="voter-id" name="voterId" autocomplete="off" placeholder="e.g. DEMO-003" aria-describedby="voter-help ballot-error" maxlength="24">
+            <p class="form-error" id="ballot-error" role="alert" aria-live="polite"></p>
+            <span class="candidate-legend" id="candidate-legend">Select one candidate</span>
+            <div class="candidate-options" role="group" aria-labelledby="candidate-legend">
+              <button type="button" class="candidate-option" id="candidate-maya" data-testid="candidate-maya" data-candidate="maya" aria-pressed="false">
+                <span class="option-top"><span class="monogram">MC</span><span class="option-check" aria-hidden="true">✓</span></span>
+                <strong>Maya Chen</strong><small>Community &amp; student wellbeing</small><span class="stance">Create more peer-led spaces and expand access to everyday support.</span>
+              </button>
+              <button type="button" class="candidate-option" id="candidate-jordan" data-testid="candidate-jordan" data-candidate="jordan" aria-pressed="false">
+                <span class="option-top"><span class="monogram alt">JP</span><span class="option-check" aria-hidden="true">✓</span></span>
+                <strong>Jordan Patel</strong><small>Accessible spaces &amp; campus life</small><span class="stance">Make common areas easier to use and bring more student events to campus.</span>
+              </button>
+            </div>
+            <div class="ballot-footer"><div class="privacy-note">Your demo choice is stored locally in this browser for testing. It is not a secure or private voting record.</div><button type="submit" class="button button-forest" id="vote-submit" data-testid="vote-submit">Review my selection <span aria-hidden="true">→</span></button></div>
+          </form>
+          <aside class="steps-panel" aria-label="Voting steps">
+            <h3>One ballot, three steps</h3>
+            <div class="step active" id="step-identity"><span class="step-number">1</span><div><strong>Confirm identity</strong><small>Enter a demo ID</small></div></div>
+            <div class="step" id="step-choice"><span class="step-number">2</span><div><strong>Make a selection</strong><small>Choose one candidate</small></div></div>
+            <div class="step" id="step-receipt"><span class="step-number">3</span><div><strong>Get a receipt</strong><small>Review, then submit</small></div></div>
+            <div id="receipt" class="receipt" hidden aria-live="polite"><div class="receipt-label">Demo ballot recorded</div><div class="receipt-code" id="receipt-code">—</div><p class="receipt-copy">This reference confirms a local demo submission only. Your voter ID is not displayed here.</p></div>
+          </aside>
+        </div>
+        <div class="warning"><span aria-hidden="true">i</span><div><strong>Demo only.</strong> The voter ID check is a fixed test fixture, not identity verification. Never enter real personal information.</div></div>
+      </section>
+
+      <section class="page" id="page-results" aria-labelledby="results-heading">
+        <div class="page-heading"><div><div class="eyebrow">Election reporting · 03</div><h1 id="results-heading">Live results</h1><p class="subheading">A simple tally of simulated ballots recorded in this browser.</p></div><div class="status-pill" id="results-status">Voting open</div></div>
+        <div class="result-summary"><div><div class="eyebrow">Student council · Spring term</div><h2>Current demo tally</h2></div><div class="result-count"><strong id="result-total">2</strong><span>ballots recorded</span></div></div>
+        <section class="panel results-panel" aria-label="Candidate vote totals">
+          <div class="panel-title-row"><h3>Candidate totals</h3><span class="side-state">Updated in this browser</span></div>
+          <div class="results-row"><div class="results-candidate"><span class="monogram">MC</span><div><strong>Maya Chen</strong><small>Community &amp; student wellbeing</small></div></div><div class="bar-track" role="progressbar" aria-label="Maya Chen share" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" id="maya-bar"><div class="bar-fill" id="maya-fill"></div></div><div class="vote-total"><span id="maya-votes">1</span><small id="maya-percent">50%</small></div></div>
+          <div class="results-row"><div class="results-candidate"><span class="monogram alt">JP</span><div><strong>Jordan Patel</strong><small>Accessible spaces &amp; campus life</small></div></div><div class="bar-track" role="progressbar" aria-label="Jordan Patel share" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" id="jordan-bar"><div class="bar-fill alt" id="jordan-fill"></div></div><div class="vote-total"><span id="jordan-votes">1</span><small id="jordan-percent">50%</small></div></div>
+          <div class="results-note" id="results-empty" hidden>No demo ballots have been recorded yet. Resetting restores two starter fixture ballots. Cast a vote to see the tally change.</div>
+          <div class="results-note">Counts represent fictional test data. These results are not certified, independently audited, or suitable for making decisions about real people.</div>
+        </section>
+        <section class="panel activity-panel" aria-labelledby="activity-title"><div class="panel-title-row"><h3 id="activity-title">Recent demo activity</h3></div><div id="activity-empty" class="activity-empty">No new ballots recorded this session.</div><ul id="activity-list" class="activity-list" hidden></ul></section>
+        <div class="warning"><span aria-hidden="true">i</span><div><strong>Reporting limitation.</strong> The tally is generated from local browser data and is intended only for functional testing of this demo.</div></div>
+      </section>
+    </main>
+  </div>
+  <footer>Fictional campus election · Student testing portfolio demonstration · All data can be reset from the overview.</footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <dialog id="vote-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-body"><div class="eyebrow">Final review</div><h2 id="dialog-title">Confirm your demo ballot</h2><p>You are about to record one simulated vote. This action can only be undone by resetting all demo data.</p><div class="review-choice" id="review-choice">Candidate name</div><div class="dialog-actions"><button type="button" class="button button-quiet" id="vote-cancel" data-testid="vote-cancel">Go back</button><button type="button" class="button button-forest" id="vote-confirm" data-testid="vote-confirm">Confirm demo vote</button></div></div>
+  </dialog>
+  <dialog id="reset-dialog" aria-labelledby="reset-title">
+    <div class="dialog-body"><div class="eyebrow">Restore fixtures</div><h2 id="reset-title">Reset demo data?</h2><p>This restores the starter tally, clears new receipts, and reopens the election. Any votes added in this browser will be removed.</p><div class="dialog-actions"><button type="button" class="button button-quiet" id="reset-cancel">Cancel</button><button type="button" class="button button-danger" id="reset-confirm">Reset demo data</button></div></div>
+  </dialog>
+
+  <script>
+    (() => {
+      "use strict";
+      const STORAGE_KEY = "election-management-demo-v1";
+      const voters = ["DEMO-001", "DEMO-002", "DEMO-003", "DEMO-004", "DEMO-005", "DEMO-006"];
+      const candidates = { maya: "Maya Chen", jordan: "Jordan Patel" };
+      const starterVotes = { "DEMO-001": "maya", "DEMO-002": "jordan" };
+      const freshState = () => ({ isOpen: true, votes: { ...starterVotes }, receipts: [] });
+      let state = loadState();
+      let selectedCandidate = "";
+      let pendingVoter = "";
+      let pendingCandidate = "";
+      let toastTimer;
+      const $ = (id) => document.getElementById(id);
+
+      function loadState() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+          if (saved && typeof saved.isOpen === "boolean" && saved.votes && typeof saved.votes === "object") {
+            const validVotes = {};
+            for (const [id, candidate] of Object.entries(saved.votes)) {
+              if (voters.includes(id) && Object.hasOwn(candidates, candidate)) validVotes[id] = candidate;
+            }
+            return { isOpen: saved.isOpen, votes: validVotes, receipts: Array.isArray(saved.receipts) ? saved.receipts.filter((item) => item && candidates[item.candidate] && typeof item.code === "string").slice(-8) : [] };
+          }
+        } catch (error) { console.warn("Demo state could not be read; using starter fixtures.", error); }
+        return freshState();
+      }
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+        catch (error) { console.warn("Demo state could not be saved in this browser.", error); }
+      }
+      function totals() {
+        return Object.values(state.votes).reduce((counts, choice) => { counts[choice] += 1; return counts; }, { maya: 0, jordan: 0 });
+      }
+      function setStatus(el, open) {
+        el.textContent = open ? "Voting open" : "Voting closed";
+        el.classList.toggle("closed", !open);
+      }
+      function render() {
+        const count = totals();
+        const total = count.maya + count.jordan;
+        const participation = Math.round((total / voters.length) * 100);
+        setStatus($("overview-status"), state.isOpen);
+        setStatus($("ballot-status"), state.isOpen);
+        setStatus($("results-status"), state.isOpen);
+        $("sidebar-state").innerHTML = `<i class="state-dot ${state.isOpen ? "" : "closed"}"></i>${state.isOpen ? "Voting is open" : "Voting is closed"}`;
+        $("election-toggle").textContent = state.isOpen ? "Close election" : "Open election";
+        $("election-toggle").setAttribute("aria-pressed", String(!state.isOpen));
+        $("timeline-window").textContent = state.isOpen ? "Open for demo voting" : "Closed · ballots are paused";
+        $("timeline-open").classList.toggle("pending", !state.isOpen);
+        $("metric-ballots").innerHTML = `${total} <span class="metric-meta">demo votes</span>`;
+        $("metric-eligible").textContent = String(voters.length);
+        $("metric-participation").innerHTML = `${participation}% <span class="metric-meta">of fixtures</span>`;
+        $("result-total").textContent = String(total);
+        $("maya-votes").textContent = String(count.maya);
+        $("jordan-votes").textContent = String(count.jordan);
+        const mayaPercent = total ? Math.round(count.maya / total * 100) : 0;
+        const jordanPercent = total ? Math.round(count.jordan / total * 100) : 0;
+        $("maya-percent").textContent = `${mayaPercent}%`;
+        $("jordan-percent").textContent = `${jordanPercent}%`;
+        $("maya-fill").style.width = `${mayaPercent}%`;
+        $("jordan-fill").style.width = `${jordanPercent}%`;
+        $("maya-bar").setAttribute("aria-valuenow", String(mayaPercent));
+        $("jordan-bar").setAttribute("aria-valuenow", String(jordanPercent));
+        $("results-empty").hidden = total !== 0;
+        $("activity-empty").hidden = state.receipts.length !== 0;
+        $("activity-list").hidden = state.receipts.length === 0;
+        $("activity-list").innerHTML = state.receipts.slice().reverse().map((r) => `<li class="activity-item"><strong>Demo ballot recorded</strong><span>${escapeHTML(candidates[r.candidate])} · ${escapeHTML(r.code)} · ${escapeHTML(r.time)}</span></li>`).join("");
+        $("vote-submit").disabled = !state.isOpen;
+        document.querySelectorAll(".candidate-option").forEach((button) => {
+          button.disabled = !state.isOpen;
+          button.setAttribute("aria-pressed", String(button.dataset.candidate === selectedCandidate));
+        });
+        if (!state.isOpen) $("ballot-error").textContent = "This election is closed. Demo ballots cannot be submitted right now.";
+        else if ($("ballot-error").textContent.startsWith("This election is closed")) $("ballot-error").textContent = "";
+      }
+      function escapeHTML(value) { return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]); }
+      function announce(message) {
+        const toast = $("toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 3000);
+      }
+      function setView(view) {
+        document.querySelectorAll(".page").forEach((page) => page.classList.toggle("active", page.id === `page-${view}`));
+        document.querySelectorAll(".nav-button").forEach((button) => {
+          if (button.dataset.view === view) button.setAttribute("aria-current", "page");
+          else button.removeAttribute("aria-current");
+        });
+        if (view === "ballot") setTimeout(() => $("voter-id").focus(), 0);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      document.querySelectorAll("[data-view]").forEach((button) => button.addEventListener("click", () => setView(button.dataset.view)));
+      document.querySelectorAll(".candidate-option").forEach((button) => button.addEventListener("click", () => {
+        selectedCandidate = button.dataset.candidate;
+        $("ballot-error").textContent = "";
+        render();
+        $("step-choice").classList.add("active");
+      }));
+      $("voter-id").addEventListener("input", () => {
+        const clean = $("voter-id").value.trim().toUpperCase();
+        if (state.votes[clean]) $("ballot-error").textContent = "This demo voter ID already has a recorded ballot. Use an eligible fixture ID.";
+        else if (voters.includes(clean)) $("ballot-error").textContent = "";
+        else if (!clean) $("ballot-error").textContent = "";
+        else $("ballot-error").textContent = "This ID is not in the demo voter fixtures. Check the overview for eligible IDs.";
+        $("step-identity").classList.toggle("done", voters.includes(clean) && !state.votes[clean]);
+      });
+      $("ballot-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const id = $("voter-id").value.trim().toUpperCase();
+        if (!state.isOpen) { $("ballot-error").textContent = "This election is closed. Demo ballots cannot be submitted right now."; return; }
+        if (!id) { $("ballot-error").textContent = "Enter a demo voter ID before continuing."; $("voter-id").focus(); return; }
+        if (!voters.includes(id)) { $("ballot-error").textContent = "This ID is not in the demo voter fixtures. Check the overview for eligible IDs."; $("voter-id").focus(); return; }
+        if (state.votes[id]) { $("ballot-error").textContent = "This demo voter ID already has a recorded ballot. Use an eligible fixture ID."; $("voter-id").focus(); return; }
+        if (!selectedCandidate || !Object.hasOwn(candidates, selectedCandidate)) { $("ballot-error").textContent = "Select one candidate before reviewing your ballot."; return; }
+        pendingVoter = id;
+        pendingCandidate = selectedCandidate;
+        $("review-choice").textContent = candidates[pendingCandidate];
+        $("vote-dialog").showModal();
+      });
+      $("vote-cancel").addEventListener("click", () => $("vote-dialog").close());
+      $("vote-confirm").addEventListener("click", () => {
+        if (!state.isOpen || !voters.includes(pendingVoter) || state.votes[pendingVoter] || !Object.hasOwn(candidates, pendingCandidate)) {
+          $("vote-dialog").close();
+          $("ballot-error").textContent = state.isOpen ? "This ballot is no longer eligible. Review the voter ID and try again." : "This election is closed. Demo ballots cannot be submitted right now.";
+          render();
+          return;
+        }
+        state.votes[pendingVoter] = pendingCandidate;
+        const code = `DEMO-${Math.random().toString(36).slice(2, 6).toUpperCase()}-${String(Date.now()).slice(-4)}`;
+        const time = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format(new Date());
+        state.receipts.push({ candidate: pendingCandidate, code, time });
+        state.receipts = state.receipts.slice(-8);
+        saveState();
+        $("vote-dialog").close();
+        $("receipt").hidden = false;
+        $("receipt-code").textContent = code;
+        $("ballot-error").textContent = "";
+        $("step-identity").classList.add("done");
+        $("step-choice").classList.add("done");
+        $("step-receipt").classList.add("done");
+        selectedCandidate = "";
+        render();
+        announce("Demo ballot recorded. The results have been updated.");
+      });
+      $("election-toggle").addEventListener("click", () => {
+        state.isOpen = !state.isOpen;
+        saveState();
+        render();
+        announce(state.isOpen ? "Election opened for demo voting." : "Election closed. New ballots are paused.");
+      });
+      $("reset-demo").addEventListener("click", () => $("reset-dialog").showModal());
+      $("reset-cancel").addEventListener("click", () => $("reset-dialog").close());
+      $("reset-confirm").addEventListener("click", () => {
+        state = freshState();
+        selectedCandidate = "";
+        pendingVoter = "";
+        pendingCandidate = "";
+        $("voter-id").value = "";
+        $("ballot-error").textContent = "";
+        $("receipt").hidden = true;
+        $("step-identity").classList.remove("done");
+        $("step-choice").classList.remove("active", "done");
+        $("step-receipt").classList.remove("done");
+        saveState();
+        render();
+        $("reset-dialog").close();
+        announce("Starter fixtures restored and election reopened.");
+      });
+      document.querySelectorAll("dialog").forEach((dialog) => dialog.addEventListener("click", (event) => {
+        if (event.target === dialog) dialog.close();
+      }));
+      render();
+    })();
+  </script>
+</body>
+</html>
+
