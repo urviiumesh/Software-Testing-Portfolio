@@ -2,12 +2,12 @@
 
 > **Student details (complete before submission)**
 >
-> - Student name(s): [Enter names]
-> - Roll number(s): [Enter roll numbers]
-> - Class / division: [Enter class]
-> - Team number: [Enter team number]
-> - Faculty member: [Enter faculty name]
-> - Institution: [Enter institution]
+> - Student name(s): Urvi Umesh, Vidit Kaushik
+> - Roll number(s): 1MS23IS137, 1MS23IS147
+> - Class / division: 7th sem, 'C'
+> - Team number: 29
+> - Faculty member: Dr. Pushpalatha M N
+> - Institution: Ramaiah Institute of Technology
 
 **Subject:** Software Testing  
 **Project:** Online Voting and Election Management System (browser-only demonstration)
