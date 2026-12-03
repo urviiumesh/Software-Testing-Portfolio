@@ -4,7 +4,7 @@
 >
 > - Student name(s): Urvi Umesh, Vidit Kaushik
 > - Roll number(s): 1MS23IS137, 1MS23IS147
-> - Class / division: 7th sem, 'C'
+> - Class / division: 7th sem, 'B'
 > - Team number: 29
 > - Faculty member: Dr. Pushpalatha M N
 > - Institution: Ramaiah Institute of Technology
